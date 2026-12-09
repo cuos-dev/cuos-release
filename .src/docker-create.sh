@@ -23,8 +23,13 @@
 #
 # What the container needs, and why each part is there:
 #
-#   entrypoint /sbin/init  the images' own entrypoint only sleeps; CuOS is
-#                          systemd as PID 1
+#   entrypoint             the images' own entrypoint only sleeps; CuOS is
+#                          systemd as PID 1. container-entrypoint.sh moves
+#                          everything out of the root cgroup first, so systemd
+#                          gets its controllers even when an exec attaches
+#                          during the boot. An image without it - an older
+#                          one, or a slot updated to one - starts /sbin/init
+#                          directly
 #   privileged             systemd and the docker daemon inside it
 #   restart                a reboot inside CuOS - after an update, or when the
 #                          Init App fails - ends systemd and with it the
@@ -240,6 +245,8 @@ action_image() {
   printf '%s\n' "${image}"
 }
 
+ENTRYPOINT='[ -x /usr/local/cuos/container-entrypoint.sh ] && exec /usr/local/cuos/container-entrypoint.sh; exec /sbin/init'
+
 # The compose file as JSON, before it is written as YAML.
 compose_json() {
   [[ -n "${IMAGE_NAME}" ]] || raise "IMAGE_NAME is not set. Run this through tool.sh."
@@ -250,6 +257,7 @@ compose_json() {
     --arg platform "${PLATFORM}" \
     --arg name "${IMAGE_NAME}" \
     --arg config_file "${CONFIG_FILE}" \
+    --arg entrypoint "${ENTRYPOINT}" \
     "${JQ_LIB}"'
     image($platform) as $image
     | networks as $networks
@@ -262,7 +270,7 @@ compose_json() {
             image: $image.ref,
             platform: $image.platform,
             pull_policy: "missing",
-            entrypoint: ["/sbin/init"],
+            entrypoint: ["/bin/sh", "-c", $entrypoint],
             hostname: (.hostname // null),
             privileged: true,
             restart: "unless-stopped",

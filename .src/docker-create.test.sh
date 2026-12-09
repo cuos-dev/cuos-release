@@ -171,8 +171,9 @@ expect_rc "networks: nets is a list" 1 fails action_compose
 CONFIG="${CONFIG_BASE}"
 expect "service: the project is named after the artefact" \
   'cuos-demo' compose_value '.name'
-expect "service: systemd as PID 1" \
-  '["/sbin/init"]' compose_value '.services["cuos-demo"].entrypoint'
+expect "service: systemd as PID 1, through the image's entrypoint if it has one" \
+  '["/bin/sh","-c","[ -x /usr/local/cuos/container-entrypoint.sh ] && exec /usr/local/cuos/container-entrypoint.sh; exec /sbin/init"]' \
+  compose_value '.services["cuos-demo"].entrypoint'
 expect "service: the hostname" 'demo' compose_value '.services["cuos-demo"].hostname'
 expect "service: the image, pinned" \
   'ghcr.io/cuos-dev/cuos-system-lxc:v1@sha256:aaa' compose_value '.services["cuos-demo"].image'

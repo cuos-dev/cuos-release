@@ -61,7 +61,7 @@ Two systems included this way may share a network by giving it the same name.
 
 | | Why |
 |---|---|
-| `entrypoint: /sbin/init` | The images' own entrypoint only sleeps. |
+| `entrypoint` | The images' own entrypoint only sleeps. This one starts systemd, through the image's `container-entrypoint.sh` if it has one (`cuos` after v0.7.0): it moves everything out of the root cgroup first, so systemd gets its cgroup controllers even when a `docker exec` attaches during the boot. |
 | `privileged: true` | systemd, and the Docker daemon inside. |
 | `restart: unless-stopped` | A reboot inside CuOS — after an update, or when the Init App fails — ends the container. This starts it again. |
 | `/data` as a named volume | State, and `/var/lib/docker`, which the image links to `/data/docker`. |
@@ -181,6 +181,19 @@ part of the configuration schema.
 | `Pool overlaps with other one on this address space` | A `static` bridge whose subnet another network on this host already has. |
 | `up` fails: the bind source path does not exist | `NAME.system.json` is missing beside the compose file, as after a fresh clone — run `docker-create` again. |
 | A changed `system.json` has no effect | `/data` keeps the first configuration: `down -v`. |
+| The apps inside end `Exited (127)`, the journal says `pids.max: no such file or directory` | A `docker exec` attached during the boot, and the image predates `container-entrypoint.sh`. Use a newer image, or keep execs out of the boot. |
+| The container reboots over and over on Docker Desktop for Windows | `systemd-detect-virt` answers `wsl` there, and CuOS up to v0.7.0 takes that for hardware. Use a newer image. |
+
+## On Docker Desktop for Windows
+
+Docker Desktop runs every container on its WSL 2 kernel. CuOS (after v0.7.0)
+runs there, with these limits of the platform:
+
+- The WSL 2 kernel has no AppArmor; the selftest skips that check in a
+  container anyway.
+- Its Exec tab attaches during every start, which is what the entrypoint's
+  cgroup step is for.
+- Hardware figures describe the Docker Desktop VM.
 
 ## See also
 
