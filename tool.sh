@@ -428,6 +428,9 @@ save_config() {
   merged_config="$(cat)"
 
   make_output_dir
+  # With its passwords: its owner's alone, like the log beside it.
+  : >>"${OUTPUT_DIR}/${image_name}.json"
+  chmod 600 "${OUTPUT_DIR}/${image_name}.json" 2>/dev/null || true
   echo "${merged_config}" >"${OUTPUT_DIR}/${image_name}.json"
 }
 

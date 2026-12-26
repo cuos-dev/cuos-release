@@ -385,4 +385,17 @@ MOCK_RESOURCES='[]'
 expect_rc "status: a missing guest exits non-zero" 1 fails action_status
 expect_rc "destroy: a missing guest is an error" 1 fails action_destroy
 
+# -------------------------------------------------------------------- the trace
+
+# It goes into output/NAME.proxmox.log, and CONFIG carries the passwords.
+MOCK_RESOURCES='[]'
+CONFIG="$(printf '%s' "${CONFIG}" | jq '.fleet_secret = "CANARY"')"
+(
+  set -x
+  action_create
+) >/dev/null 2>"${TMP}/trace"
+expect "trace: there is one" "yes" \
+  bash -c 'grep -q "^+.*action_create" "$1" && echo yes' _ "${TMP}/trace"
+expect "trace: the configuration is not in it" "0" grep -c CANARY "${TMP}/trace"
+
 summary
