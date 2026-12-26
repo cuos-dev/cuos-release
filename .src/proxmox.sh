@@ -58,10 +58,14 @@ raise() {
 
 CONFIG=""
 
+# The readers of CONFIG run in a subshell with tracing off: the trace goes to the
+# log, and the configuration carries passwords.
+
 # A value from the "proxmox" object, or $2 if the key is absent or null.
 # 'false' is a value and not an absence, so has() decides rather than jq's
 # '//' operator, which treats false as missing.
-cfg() {
+cfg() (
+  set +x
   local value
   value="$(printf '%s' "${CONFIG}" | jq -r --arg k "$1" '
     (.proxmox // {})
@@ -71,7 +75,7 @@ cfg() {
   else
     printf '%s' "${value}"
   fi
-}
+)
 
 # 1 or 0, for a key holding a boolean.
 cfg_flag() {
@@ -84,9 +88,10 @@ cfg_flag() {
 
 # A jq expression against the configuration itself, for the keys that describe
 # the system rather than its placement.
-sys() {
+sys() (
+  set +x
   printf '%s' "${CONFIG}" | jq -r "$1"
-}
+)
 
 # ------------------------------------------------------------------- the remote
 
@@ -408,18 +413,20 @@ net_count() {
 }
 
 # A key of proxmox.nets[i]. A bare string there is shorthand for its bridge.
-net_cfg() {
+net_cfg() (
+  set +x
   printf '%s' "${CONFIG}" | jq -r --argjson i "$1" --arg k "$2" '
     ((.proxmox.nets // [])[$i] // {})
     | if type == "string" then {bridge: .} else . end
     | if has($k) and .[$k] != null then .[$k] else empty end'
-}
+)
 
 # A key of network[i].
-network_cfg() {
+network_cfg() (
+  set +x
   printf '%s' "${CONFIG}" | jq -r --argjson i "$1" --arg k "$2" '
     (.network // [])[$i][$k] // empty'
-}
+)
 
 net_bridge() {
   local bridge
@@ -801,6 +808,7 @@ start_proxmox_log() {
     # Truncated: the log describes this run, and the run before it is not the
     # one anybody is looking for.
     : >"${path}" 2>/dev/null || true
+    chmod 600 "${path}" 2>/dev/null || true
   fi
   log_init "${path}" "proxmox.sh ${action}"
 

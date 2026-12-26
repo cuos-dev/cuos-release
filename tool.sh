@@ -79,6 +79,9 @@ run_factory() {
 # Truncated, because it describes this run - the run before it is not the one
 # anybody is looking for. An 'installer' build writes both of its halves here,
 # under the one name.
+#
+# It is traced, and the configuration carries passwords: once the log is open,
+# the configuration is only passed on as the file save_config wrote.
 start_build_log() {
   local image_name="$1"
   shift
@@ -88,6 +91,7 @@ start_build_log() {
   local path="${OUTPUT_DIR}/${image_name}.build.log"
   if [[ "${DEBUG:-}" != "1" ]]; then
     : >"${path}" 2>/dev/null || true
+    chmod 600 "${path}" 2>/dev/null || true
   fi
   log_init "${path}" "tool.sh $*"
 
@@ -453,14 +457,9 @@ create_image() {
     "${IMAGE_FACTORY_VERSION}" || exit "$?"
 }
 
+# The configuration is in output/NAME.json already (save_config).
 create_installer() {
-  local merged_config
-  merged_config="$(cat)"
-  local image_name
-  image_name="$(echo "${merged_config}" | image_name)" || exit 1
-
-  make_output_dir
-  echo "${merged_config}" >"${OUTPUT_DIR}/${image_name}.json"
+  local image_name="$1"
 
   download_image "${INSTALLER_FACTORY_VERSION}" "${INSTALLER_FACTORY_DIGEST}" \
     "${INSTALLER_FACTORY_PLATFORM}"
@@ -502,8 +501,8 @@ installer_from_base() {
        './tool.sh name ${ARGS[*]}' shows the name that will be used."
   fi
 
+  echo "${merged_config}" | save_config "${image_name}"
   start_build_log "${image_name}" "installer --base ${base}"
-  echo "${merged_config}" >"${OUTPUT_DIR}/${image_name}.json"
 
   download_image "${INSTALLER_FACTORY_VERSION}" "${INSTALLER_FACTORY_DIGEST}" \
     "${INSTALLER_FACTORY_PLATFORM}"
@@ -765,8 +764,8 @@ EOF
       merged_config="$("${SRC_DIR}/merge-configs.sh" "${ARGS[@]}")" || exit 1
       resolve_platform "${merged_config}"
       image_name="$(echo "${merged_config}" | image_name)" || exit 1
-      start_build_log "${image_name}" "${COMMAND}" "$@"
       echo "${merged_config}" | save_config "${image_name}"
+      start_build_log "${image_name}" "${COMMAND}" "$@"
       step "Building the system image for '${PLATFORM}'"
       create_image "${image_name}" \
         -e "OS_ARCH=${PLATFORM_OS_ARCH}" \
@@ -805,16 +804,12 @@ EOF
        Use './tool.sh image --platform ${PLATFORM} ...' for a disk image."
         fi
         image_name="$(echo "${merged_config}" | image_name)" || exit 1
-        start_build_log "${image_name}" "${COMMAND}" "$@"
         echo "${merged_config}" | save_config "${image_name}"
+        start_build_log "${image_name}" "${COMMAND}" "$@"
         step "Building the system image for '${PLATFORM}'"
         create_image "${image_name}" -e "OS_ARCH=${PLATFORM_OS_ARCH}"
         step "Building the installer"
-        # The configuration reaches the factory through a pipe, so
-        # create_installer runs in a subshell and its 'exit' ends that subshell
-        # alone. The status has to be caught here, or the closing line below
-        # announces an ISO that was never written.
-        echo "${merged_config}" | create_installer || exit "$?"
+        create_installer "${image_name}"
         step "output/${image_name}.iso written in $(log_elapsed "${SECONDS}")"
       fi
       ;;
