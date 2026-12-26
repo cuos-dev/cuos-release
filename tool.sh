@@ -421,6 +421,14 @@ image_name() {
   "${SRC_DIR}/artefact-name.sh"
 }
 
+# $1 the file, $2 the merged configuration. It carries passwords, so the file is
+# its owner's alone.
+write_config() {
+  : >>"$1"
+  chmod 600 "$1" 2>/dev/null || true
+  printf '%s\n' "$2" >"$1"
+}
+
 save_config() {
   local image_name="$1"
   shift
@@ -428,10 +436,7 @@ save_config() {
   merged_config="$(cat)"
 
   make_output_dir
-  # With its passwords: its owner's alone, like the log beside it.
-  : >>"${OUTPUT_DIR}/${image_name}.json"
-  chmod 600 "${OUTPUT_DIR}/${image_name}.json" 2>/dev/null || true
-  echo "${merged_config}" >"${OUTPUT_DIR}/${image_name}.json"
+  write_config "${OUTPUT_DIR}/${image_name}.json" "${merged_config}"
 }
 
 create_image() {
@@ -550,7 +555,7 @@ docker_create() {
   image="$(echo "${merged_config}" | PLATFORM="${OPT_PLATFORM}" \
     "${SRC_DIR}/docker-create.sh" image)" || exit 1
 
-  echo "${merged_config}" >"${config_file}"
+  write_config "${config_file}" "${merged_config}"
 
   # The registry login of the configuration, for the pull below and for a pull
   # by hand later: './.docker/config.json', like the IaC-local commands.
@@ -645,7 +650,7 @@ start_iac_local() {
   export COMPOSE_PROJECT_NAME="local-${IAC_COMPOSE_PROJECT_NAME}"
 
   export SYSTEM_CONFIG_PATH="${CONFIG_DIR}/.config-${IAC_COMPOSE_PROJECT_NAME}.json"
-  echo "${merged_config}" >"${SYSTEM_CONFIG_PATH}"
+  write_config "${SYSTEM_CONFIG_PATH}" "${merged_config}"
 
   iac_local_download
 
@@ -683,7 +688,7 @@ update_iac_local() {
   export COMPOSE_PROJECT_NAME="local-${IAC_COMPOSE_PROJECT_NAME}"
 
   export SYSTEM_CONFIG_PATH="${CONFIG_DIR}/.config-${IAC_COMPOSE_PROJECT_NAME}.json"
-  echo "${merged_config}" >"${SYSTEM_CONFIG_PATH}"
+  write_config "${SYSTEM_CONFIG_PATH}" "${merged_config}"
 
   docker exec "${COMPOSE_PROJECT_NAME}-cuos-iac-1" "/api/cuos-trigger-update"
   exit "$?"
