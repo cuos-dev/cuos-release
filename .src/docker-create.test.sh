@@ -92,9 +92,6 @@ PLATFORM=""
 CONFIG='{"update_registry": "registry.example.com", "os_image": "my/os", "os_image_version": "v3"}'
 expect "image: a name without a registry is taken from update_registry" \
   "registry.example.com/my/os:v3" image_field ref
-CONFIG='{"update_registry": "https://registry.example.com/", "update_registry_proxy": "proxy.example.com", "os_image": "/os"}'
-expect "image: the proxy before the registry" "proxy.example.com/os" image_field ref
-
 CONFIG='{"hostname": "demo"}'
 expect_rc "image: none at all" 1 fails action_image
 

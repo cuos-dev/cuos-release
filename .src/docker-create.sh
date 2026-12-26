@@ -92,7 +92,7 @@ JQ_LIB='
     | (.[$key + "_image"] // "") as $name
     | if $name == "" then error("No \"\($key)_image\" in the configuration.") else . end
     | (if ($name | startswith("/")) or ($name | contains(".") | not) then
-         ((.update_registry_proxy // .update_registry // "") + "/" + $name)
+         ((.update_registry // "") + "/" + $name)
        else $name end) as $repo
     | (.[$key + "_image_version"] // "") as $version
     | (.[$key + "_image_digest"] // "") as $digest
