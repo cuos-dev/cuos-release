@@ -45,6 +45,11 @@ docker_login() {
   local password="$3"
   local config_file="${4:-$DOCKER_CONFIG_FILE}"
 
+  # Docker looks its Hub up under this name only.
+  case "$server" in
+    docker.io|index.docker.io) server="https://index.docker.io/v1/" ;;
+  esac
+
   if [ -z "$server" ] || [ -z "$user" ] || [ -z "$password" ]; then
     echo "docker_login called with empty args"
     return 1
