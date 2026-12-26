@@ -412,6 +412,9 @@ docker_login() {
   # if docker config is read only: copy it!
   export DOCKER_CONFIG="${PWD}/.docker"
   mkdir -p "${DOCKER_CONFIG}"
+  # Its owner's alone before the logins are in it.
+  : >>"${DOCKER_CONFIG}/config.json"
+  chmod 600 "${DOCKER_CONFIG}/config.json"
   jq '{auths: .auths}' "${HOME}/.docker/config.json" >"${DOCKER_CONFIG}/config.json"
 
   CONFIG_PATH="$1" "${SRC_DIR}/util-docker-login.sh" || exit "$?"

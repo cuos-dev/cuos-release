@@ -30,8 +30,8 @@ init_docker_config() {
   
   if [ ! -f "$config_file" ] || ! jq empty "$config_file" >/dev/null 2>&1; then
     printf '%s\n' '{}' > "$config_file"
-    chmod 600 "$config_file"
   fi
+  chmod 600 "$config_file"
 
   if [[ "${docker_dir}" == "/root/.docker" ]]; then
     chmod 700 "$docker_dir"
@@ -58,9 +58,9 @@ docker_login() {
   local auth
   auth="$(_b64 "${user}:${password}")"
 
-  # Skip if auth already exists for server
-  if jq -e --arg s "$server" '.auths[$s].auth? // empty' "$config_file" | grep -q . >/dev/null 2>&1; then
-    echo "Credentials for $server already existing. Skipped login."
+  # The configuration wins over a login of the developer for the same server: a
+  # wrong one has to show here, not on the device.
+  if [[ "$(jq -r --arg s "$server" '.auths[$s].auth? // empty' "$config_file")" == "${auth}" ]]; then
     return 0
   fi
 

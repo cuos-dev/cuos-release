@@ -50,6 +50,8 @@ for command in "image --platform x86_64" "installer --platform x86_64" "installe
   expect_rc "${command}: a failing factory" "1" run 1 ${command} system.json
   expect "${command}: no secret in what a failure shows" "0" hits
 done
+expect "the logins are their owner's" "1" \
+  bash -c 'ls -l .docker/config.json | grep -c "^-rw-------"'
 expect "the log and the configuration are their owner's" "2" \
   bash -c 'ls -l output/*.build.log output/*.json | grep -c "^-rw-------"'
 
