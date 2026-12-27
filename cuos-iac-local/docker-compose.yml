@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 services:
   cuos-iac:
-    image: "ghcr.io/cuos-dev/cuos-iac:v0.5.0"
-    x-digest: "sha256:90dbcfa56149bbe6da701c90b5bdc082ac82d9a6baf4c5d254c8d4b23e3bb169"
+    image: "ghcr.io/cuos-dev/cuos-iac:v0.5.1"
+    x-digest: "sha256:a00b9056ebb799b69f943bfbc3b5416e2941b11431fbd6f3610455e7990e1bec"
     volumes:
       - type: bind
         source: "${DOCKER_CONFIG:-${HOME:-/root}/.docker}/config.json"

@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 services:
   cuos-dev-container:
-    image: "ghcr.io/cuos-dev/cuos-iac-dev-container:v0.5.0"
-    x-digest: "sha256:1f0c4d13ba03bd0f8795c4f3927aaaaf651bdba192061547562b0a47b9e12014"
+    image: "ghcr.io/cuos-dev/cuos-iac-dev-container:v0.5.1"
+    x-digest: "sha256:3995b02699572e445d0c4d08517d9c9c9f177f39a9edb1e1f65e5ed8696c7154"
     network_mode: host
     pid: host
     privileged: true

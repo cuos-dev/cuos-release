@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 services:
   cuos-iac-webui:
-    image: "ghcr.io/cuos-dev/cuos-iac-webui:v0.5.0"
-    x-digest: "sha256:62d9d240de7d2b2f92103876f27dac59f5f8fbc6c5e99c251fbe75186909aa2f"
+    image: "ghcr.io/cuos-dev/cuos-iac-webui:v0.5.1"
+    x-digest: "sha256:c9e18776b88ba119b6281b332bc020428db2b9cd927386cb771ffc60736efa67"
     volumes:
       - type: bind
         source: "${SYSTEM_CONFIG_PATH:-/system.json}"
