@@ -12,7 +12,7 @@ MAIN_DIR="${SCRIPT_DIR}/../../"
 # up, but release.json must not say so yet, because saying so is the act of
 # publishing. A system test can include that file and exercise the new release
 # without anything here being committed, and if it fails there is nothing to
-# take back. See cuos-system-test/release-gate.sh.
+# take back. See ci.sh pins in cuos-system-test.
 PINS_TARGET=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
